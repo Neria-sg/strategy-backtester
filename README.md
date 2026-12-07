@@ -13,40 +13,55 @@ built around the three mistakes that make most backtests lie:
 - **Strategies**: Buy & Hold, moving-average crossover, time-series momentum (12-1), Bollinger mean reversion, volatility targeting
 - **Metrics**: CAGR, volatility, Sharpe, Sortino, max drawdown, Calmar, hit rate, exposure, turnover
 - **Validation**: parameter grid search and **walk-forward** out-of-sample testing
-- **Data**: any CSV, Yahoo Finance (`yfinance`), or synthetic markets with or without a real edge
+- **Data**: Yahoo Finance (`yfinance`), any CSV, or synthetic markets with or without a real edge
 - **16 unit tests**, including a test that a "cheating" strategy can't profit from future data
 
-## Results
+## Results on the S&P 500 (SPY, 2005–2026)
 
 ### 1. Comparing strategies
 
-Synthetic market, 15 years, 5 bps per trade:
+Daily SPY prices from Yahoo Finance (dividends included), 5 bps per trade:
 
 | Strategy | CAGR | Volatility | Sharpe | Max drawdown |
 |---|---|---|---|---|
-| Buy & Hold | 9.8% | 18.1% | 0.61 | −57.7% |
-| MA crossover 50/200 | 10.7% | 13.1% | 0.84 | −52.2% |
-| Momentum 12-1 | 12.9% | 13.3% | 0.97 | −32.4% |
-| Mean reversion | −13.7% | 12.3% | −1.14 | −89.6% |
-| Momentum + vol target 10% | 7.5% | 7.6% | 0.98 | −20.1% |
+| Buy & Hold | 10.5% | 18.9% | 0.62 | −55.2% |
+| MA crossover 50/200 | 8.6% | 13.7% | 0.68 | −33.7% |
+| Momentum 12-1 | 8.7% | 14.8% | 0.64 | −33.7% |
+| Mean reversion | 3.4% | 13.4% | 0.32 | −35.2% |
+| Momentum + vol target 10% | 6.2% | 10.0% | 0.65 | −17.1% |
 
 ![Equity curves](figures/equity_curves.png)
 
-This market was generated with multi-month trends, so trend following works and mean reversion
-loses. Volatility targeting keeps about the same Sharpe ratio and cuts the worst loss from −32% to −20%.
+**What this shows:**
+
+- **No strategy beats Buy & Hold on raw return.** Over two decades, simply holding the index earned the most.
+- **Trend filters are a risk tool, not a return engine.** The moving-average and momentum rules stepped
+  out of the market during the 2008 crash. That cut the worst loss from −55% to −34%, with a slightly
+  better Sharpe ratio.
+- **Volatility targeting cuts the worst loss to −17%** while keeping the same risk-adjusted return as Buy & Hold.
+- **Mean reversion does not work on the index at a daily horizon.** It trades a lot and earns little.
 
 ### 2. Costs kill fast strategies
 
+| Strategy | 0 bps | 5 bps | 20 bps | 50 bps |
+|---|---|---|---|---|
+| MA crossover 50/200 | 0.68 | 0.68 | 0.66 | 0.64 |
+| MA crossover 5/20 | 0.54 | 0.47 | 0.28 | −0.11 |
+| Mean reversion | 0.39 | 0.32 | 0.11 | −0.31 |
+
+*Sharpe ratio by cost per trade.*
+
 ![Cost sensitivity](figures/cost_sensitivity.png)
 
-A slow 50/200 crossover trades about twice a year and barely notices costs.
-A fast 5/20 crossover loses most of its Sharpe ratio at 50 bps per trade.
+The slow 50/200 crossover trades about once a year and barely notices costs.
+The fast strategies lose their whole edge once trading costs are realistic.
 
-### 3. Overfitting: in-sample vs out-of-sample
+### 3. Overfitting: in-sample vs out-of-sample (simulated markets)
 
 ![Overfitting](figures/overfitting.png)
 
-For each of 50 simulated markets, 16 parameter sets are tuned on 5 years of data, then traded on
+To see overfitting clearly, the true edge has to be known in advance, so this test uses simulated markets.
+For each of 50 of them, 16 parameter sets are tuned on 5 years of data, then traded on
 the next, unseen year, rolling forward over 20 years (walk-forward).
 
 - On a **random walk**, the best parameters show a Sharpe of about 0.5 in-sample, and that
@@ -64,8 +79,8 @@ cd strategy-backtester
 pip install -e ".[dev,data]"
 
 pytest                              # 16 tests
-python examples/demo.py             # synthetic markets, regenerates the figures
-python examples/demo.py --ticker SPY  # same analysis on real S&P 500 data
+python examples/demo.py --ticker SPY  # real S&P 500 data, regenerates the figures
+python examples/demo.py               # same analysis on a synthetic market (offline)
 ```
 
 ```python
